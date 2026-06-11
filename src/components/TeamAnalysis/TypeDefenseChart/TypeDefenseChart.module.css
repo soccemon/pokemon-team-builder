@@ -1,71 +1,188 @@
-.wrap {
+.outer {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  min-width: 0;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.25rem;
-  overflow: hidden;
-}
-
-.cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  border-radius: var(--radius-sm);
-  padding: 0.3rem 0.1rem;
-  min-width: 0;
-}
-
-.typeTag {
-  font-size: 0.52rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  color: #fff;
-  padding: 0.1rem 0.2rem;
-  border-radius: 3px;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
-  letter-spacing: 0.2px;
+.empty {
+  color: var(--text-muted);
+  font-size: 0.85rem;
   text-align: center;
-  width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
+  padding: 1rem 0;
 }
 
-.val {
+.tableWrap {
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 280px;
+  font-size: 0.72rem;
+}
+
+/* Header */
+.typeHead {
+  padding: 0.4rem 0.5rem;
+  text-align: left;
   font-size: 0.65rem;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  min-width: 72px;
+}
+
+.pkmnHead {
+  padding: 0.35rem 0.25rem 0.4rem;
+  text-align: center;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  min-width: 52px;
+  max-width: 64px;
+}
+
+.tallyHead {
+  padding: 0.4rem 0.5rem;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  border-left: 1px solid var(--border);
   white-space: nowrap;
 }
 
-.immune { background: #2A2A3A; color: #aaa; }
-.resist { background: rgba(34, 165, 90, 0.18); color: #0A7A40; }
-.neutral { background: var(--surface2); color: var(--text-muted); }
-.weak { background: rgba(255, 165, 0, 0.2); color: #B06000; }
-.superWeak { background: rgba(204, 0, 0, 0.18); color: var(--red); }
+.sprite {
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
 
-[data-theme="dark"] .resist { color: #44DD88; }
-[data-theme="dark"] .weak { color: #FFA040; }
-[data-theme="dark"] .immune { color: #888; }
+.spritePh {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--border);
+  margin: 0 auto;
+}
 
+.pkmnName {
+  display: block;
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: capitalize;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 56px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+/* Row striping — only on label/tally columns so colored cells aren't overridden */
+.row:nth-child(even) .typeCell,
+.row:nth-child(even) .tallyCell {
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="dark"] .row:nth-child(even) .typeCell,
+[data-theme="dark"] .row:nth-child(even) .tallyCell {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.typeCell {
+  padding: 0.25rem 0.4rem;
+  border-top: 1px solid var(--border);
+}
+
+.typeBadge {
+  display: inline-block;
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  color: #fff;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  letter-spacing: 0.2px;
+}
+
+/* Data cells */
+.cell {
+  text-align: center;
+  padding: 0.25rem 0.15rem;
+  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  font-weight: 700;
+  font-size: 0.68rem;
+  letter-spacing: 0.2px;
+}
+
+.neutral    { color: transparent; }
+.doubleWeak { background: #dc2626; color: #fff; }
+.quadWeak   { background: #7f1d1d; color: #fff; }
+.halfRes    { background: #16a34a; color: #fff; }
+.quarterRes { background: #14532d; color: #fff; }
+.immune     { background: #6d28d9; color: #fff; }
+
+/* Tally column */
+.tallyCell {
+  padding: 0.25rem 0.4rem;
+  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tallyWeak {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #dc2626;
+  margin-right: 0.15rem;
+}
+
+.tallyRes {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #16a34a;
+}
+
+/* Legend */
 .legend {
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
   flex-wrap: wrap;
-  font-size: 0.68rem;
+  align-items: center;
+  gap: 0.3rem 0.65rem;
+  font-size: 0.7rem;
   color: var(--text-muted);
 }
 
-.dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  flex-shrink: 0;
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: 3px;
+  color: #fff;
+  min-width: 1.6rem;
 }

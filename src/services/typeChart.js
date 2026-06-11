@@ -1,19 +1,26 @@
+// Pokémon type effectiveness data and calculation helpers.
+// The chart encodes how effective each attacking type is against each defending type.
+// Values not listed default to 1× (neutral).
+
+/** All 18 Pokémon types in display order. */
 export const TYPES = [
   'normal','fire','water','electric','grass','ice',
   'fighting','poison','ground','flying','psychic','bug',
   'rock','ghost','dragon','dark','steel','fairy'
 ]
 
+/** Background colors for type badges, matching the official Pokémon game palette. */
 export const TYPE_COLORS = {
-  normal: '#A8A878', fire: '#F08030', water: '#6890F0',
-  electric: '#F8D030', grass: '#78C850', ice: '#98D8D8',
-  fighting: '#C03028', poison: '#A040A0', ground: '#E0C068',
-  flying: '#A890F0', psychic: '#F85888', bug: '#A8B820',
-  rock: '#B8A038', ghost: '#705898', dragon: '#7038F8',
-  dark: '#705848', steel: '#B8B8D0', fairy: '#EE99AC'
+  normal:   '#A8A878', fire:     '#F08030', water:    '#6890F0',
+  electric: '#F8D030', grass:    '#78C850', ice:      '#98D8D8',
+  fighting: '#C03028', poison:   '#A040A0', ground:   '#E0C068',
+  flying:   '#A890F0', psychic:  '#F85888', bug:      '#A8B820',
+  rock:     '#B8A038', ghost:    '#705898', dragon:   '#7038F8',
+  dark:     '#705848', steel:    '#B8B8D0', fairy:    '#EE99AC'
 }
 
-// effectiveness[attacking][defending] = multiplier
+// effectiveness[attackingType][defendingType] = damage multiplier.
+// Only non-1× entries are listed; anything absent is implicitly 1×.
 const chart = {
   normal:   { rock: 0.5, ghost: 0, steel: 0.5 },
   fire:     { fire: 0.5, water: 0.5, grass: 2, ice: 2, bug: 2, rock: 0.5, dragon: 0.5, steel: 2 },
@@ -35,12 +42,23 @@ const chart = {
   fairy:    { fire: 0.5, fighting: 2, poison: 0.5, dragon: 2, dark: 2, steel: 0.5 },
 }
 
-// Returns multiplier of attackingType vs defendingType
+/**
+ * Returns the damage multiplier for attackingType hitting a single defendingType.
+ * Returns 1 for any combination not explicitly listed (neutral).
+ */
 export function getEffectiveness(attacking, defending) {
   return chart[attacking]?.[defending] ?? 1
 }
 
-// Returns an object { typeName: totalEffectiveness } for a defending pokemon with given types
+/**
+ * Calculates a full defensive type profile for a Pokémon with the given type(s).
+ * For each of the 18 attacking types, multiplies the effectiveness against each
+ * of the Pokémon's defending types (dual-type interactions stack multiplicatively).
+ *
+ * Example: Water/Ground Pokémon vs Electric → 0.5 × 0 = 0 (immune via Ground).
+ *
+ * Returns an object { typeName: multiplier } for all 18 attacking types.
+ */
 export function calcDefenseProfile(pokemonTypes) {
   const profile = {}
   for (const atkType of TYPES) {
@@ -53,7 +71,11 @@ export function calcDefenseProfile(pokemonTypes) {
   return profile
 }
 
-// Aggregates team defense profile by summing multipliers per type
+/**
+ * Aggregates the defensive profiles of an entire team.
+ * Returns { totals, count } where totals is the sum of each multiplier across all team members.
+ * Used by the legacy average-based display; TypeDefenseChart now calls calcDefenseProfile per-Pokémon instead.
+ */
 export function calcTeamDefense(team) {
   const totals = {}
   TYPES.forEach(t => { totals[t] = 0 })

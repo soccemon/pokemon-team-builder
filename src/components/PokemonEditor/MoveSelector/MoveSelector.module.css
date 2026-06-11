@@ -91,3 +91,75 @@
 }
 
 .option:hover { background: var(--surface2); }
+
+.active {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+/* Tooltip */
+.tooltip {
+  position: fixed;
+  z-index: 10000;
+  width: 248px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  padding: 0.6rem 0.75rem;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ttName {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ttMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ttType {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #fff;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  letter-spacing: 0.3px;
+}
+
+.ttCat {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.ttPower {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ttDesc {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.ttLoading {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-style: italic;
+}

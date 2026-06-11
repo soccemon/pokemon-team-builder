@@ -1,14 +1,20 @@
-.aside {
+.section {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   width: 100%;
 }
 
-@media (min-width: 1100px) {
-  .aside {
-    width: 340px;
-    flex-shrink: 0;
+.row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 700px) {
+  .row {
+    grid-template-columns: 1fr 260px;
+    align-items: start;
   }
 }
 

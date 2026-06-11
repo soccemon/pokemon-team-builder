@@ -1,3 +1,7 @@
+// Root application component.
+// Owns all top-level state: the active team, saved teams, and dark mode preference.
+// Child components receive slices of state and callbacks — they never touch localStorage directly.
+
 import { useState, useEffect } from 'react'
 import Navbar from './components/Navbar/Navbar'
 import TeamGrid from './components/TeamGrid/TeamGrid'
@@ -5,10 +9,11 @@ import TeamAnalysis from './components/TeamAnalysis/TeamAnalysis'
 import SavedTeams from './components/SavedTeams/SavedTeams'
 import styles from './App.module.css'
 
-const EMPTY_TEAM = Array(6).fill(null)
-const TEAM_STORAGE_KEY = 'teamdex_current_team'
-const SAVED_TEAMS_KEY = 'teamdex_saved_teams'
+const EMPTY_TEAM        = Array(6).fill(null) // six empty slots
+const TEAM_STORAGE_KEY  = 'teamdex_current_team'
+const SAVED_TEAMS_KEY   = 'teamdex_saved_teams'
 
+/** Reads the active team from localStorage, falling back to six empty slots on error. */
 function loadTeam() {
   try {
     const raw = localStorage.getItem(TEAM_STORAGE_KEY)
@@ -16,6 +21,7 @@ function loadTeam() {
   } catch { return EMPTY_TEAM }
 }
 
+/** Reads the list of saved teams from localStorage, falling back to an empty array on error. */
 function loadSavedTeams() {
   try {
     const raw = localStorage.getItem(SAVED_TEAMS_KEY)
@@ -24,26 +30,39 @@ function loadSavedTeams() {
 }
 
 export default function App() {
+  // Dark mode state: read from localStorage so preference survives page reloads
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem('teamdex_dark') === 'true'
   })
+
+  // The six-slot team currently being built (null = empty slot)
   const [team, setTeam] = useState(loadTeam)
+
+  // All named teams the user has previously saved
   const [savedTeams, setSavedTeams] = useState(loadSavedTeams)
+
+  // Controls whether the "My Teams" modal is open
   const [showSaved, setShowSaved] = useState(false)
 
+  // Apply dark/light theme by toggling a data attribute on <html>.
+  // CSS variables in globals.css switch based on [data-theme="dark"].
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light')
     localStorage.setItem('teamdex_dark', darkMode)
   }, [darkMode])
 
+  // Persist the active team to localStorage whenever it changes.
+  // Wrapped in try/catch because QuotaExceededError thrown inside a useEffect
+  // is not caught by React and causes a white screen.
   useEffect(() => {
     try {
       localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(team))
     } catch {
-      // Storage quota exceeded — team won't persist this session but app stays alive
+      // Storage quota exceeded — the team won't persist this session but the app stays alive
     }
   }, [team])
 
+  /** Replaces the Pokémon in one slot. Called after the editor's "Confirm" button. */
   function updateSlot(index, pokemon) {
     setTeam(prev => {
       const next = [...prev]
@@ -52,6 +71,7 @@ export default function App() {
     })
   }
 
+  /** Clears one slot, removing its Pokémon from the team. */
   function removeSlot(index) {
     setTeam(prev => {
       const next = [...prev]
@@ -60,6 +80,11 @@ export default function App() {
     })
   }
 
+  /**
+   * Saves the current team under a given name.
+   * Each entry gets a unique numeric ID (Date.now()) so teams can be deleted by ID later.
+   * localStorage write is inside try/catch for the same quota-exceeded reason as above.
+   */
   function saveTeam(name) {
     const entry = { id: Date.now(), name, team: [...team] }
     setSavedTeams(prev => {
@@ -69,6 +94,7 @@ export default function App() {
     })
   }
 
+  /** Removes a saved team by its ID. */
   function deleteSavedTeam(id) {
     setSavedTeams(prev => {
       const next = prev.filter(t => t.id !== id)
@@ -77,6 +103,7 @@ export default function App() {
     })
   }
 
+  /** Loads a saved team back into the builder and closes the saved-teams modal. */
   function loadSavedTeam(saved) {
     setTeam(saved.team)
     setShowSaved(false)
@@ -91,11 +118,16 @@ export default function App() {
         onShowSaved={() => setShowSaved(true)}
         team={team}
       />
+
       <main className={styles.main}>
+        {/* Top section: the six-slot team builder grid */}
         <TeamGrid team={team} onUpdate={updateSlot} onRemove={removeSlot} />
+
+        {/* Bottom section: type coverage chart + validation checklist */}
         <TeamAnalysis team={team} />
       </main>
 
+      {/* My Teams modal — rendered only when open */}
       {showSaved && (
         <SavedTeams
           savedTeams={savedTeams}

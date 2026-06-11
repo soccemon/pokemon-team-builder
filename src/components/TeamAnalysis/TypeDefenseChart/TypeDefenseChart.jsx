@@ -1,64 +1,131 @@
-import { TYPES, TYPE_COLORS, calcTeamDefense } from '../../../services/typeChart'
+// Type defense chart: a table with 18 attacking types as rows and each team
+// member as a column. Every cell shows the damage multiplier that attacking type
+// deals to that specific Pokémon (e.g. "2×" = super effective, "½×" = resisted).
+// Cells are color-coded for instant scanning — red for weaknesses, green for
+// resistances, blue for immunities. A W/R tally column on the right counts how
+// many team members are weak to or resist each type.
+
+import { TYPES, TYPE_COLORS, calcDefenseProfile } from '../../../services/typeChart'
 import styles from './TypeDefenseChart.module.css'
 
-const TYPE_ABBR = {
-  normal: 'NOR', fire: 'FIR', water: 'WAT', electric: 'ELC',
-  grass: 'GRS', ice: 'ICE', fighting: 'FGT', poison: 'PSN',
-  ground: 'GRD', flying: 'FLY', psychic: 'PSY', bug: 'BUG',
-  rock: 'RCK', ghost: 'GHO', dragon: 'DRG', dark: 'DRK',
-  steel: 'STL', fairy: 'FAI',
+/**
+ * Returns the display label for a damage multiplier.
+ * Returns an empty string for 1× (neutral) so those cells stay blank.
+ */
+function multLabel(m) {
+  if (m === 0)   return '0×'
+  if (m <= 0.25) return '¼×'
+  if (m <= 0.5)  return '½×'
+  if (m >= 4)    return '4×'
+  if (m >= 2)    return '2×'
+  return '' // neutral — no label needed
 }
 
-function cellClass(val, count) {
-  if (count === 0) return styles.neutral
-  const avg = val / count
-  if (avg === 0) return styles.immune
-  if (avg < 1) return styles.resist
-  if (avg === 1) return styles.neutral
-  if (avg <= 2) return styles.weak
-  return styles.superWeak
+/**
+ * Returns the CSS module class name used to color-code a cell.
+ * Class names map to background colors defined in TypeDefenseChart.module.css.
+ */
+function cellMod(m) {
+  if (m === 0)   return styles.immune
+  if (m <= 0.25) return styles.quarterRes
+  if (m <= 0.5)  return styles.halfRes
+  if (m >= 4)    return styles.quadWeak
+  if (m >= 2)    return styles.doubleWeak
+  return styles.neutral
 }
 
+/**
+ * Renders the full defense table for the current team.
+ * Empty slots (null) are filtered out — only Pokémon with type data are shown.
+ * If the team is entirely empty, an instructional placeholder is displayed.
+ *
+ * Implementation notes:
+ *  - calcDefenseProfile() is called per Pokémon (not the averaged calcTeamDefense())
+ *    so each cell reflects that individual's actual type interactions.
+ *  - Row striping is applied only to .typeCell and .tallyCell (not .cell) to avoid
+ *    a CSS specificity conflict where the striping rule would override color classes.
+ */
 export default function TypeDefenseChart({ team }) {
-  const { totals, count } = calcTeamDefense(team)
+  const filled = team.filter(p => p?.types?.length)
+
+  if (filled.length === 0) {
+    return <p className={styles.empty}>Add Pokémon to see type coverage.</p>
+  }
+
+  // Pre-compute each Pokémon's full 18-type defense profile once
+  const profiles = filled.map(p =>
+    calcDefenseProfile(p.types.map(t => t.type.name))
+  )
 
   return (
-    <div className={styles.wrap}>
-      <div className={styles.grid}>
-        {TYPES.map(type => {
-          const val = totals[type]
-          const cls = cellClass(val, count)
-          const avg = count > 0 ? val / count : 1
+    <div className={styles.outer}>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              {/* First column header: "Attacking" label for the type rows */}
+              <th className={styles.typeHead}>Attacking</th>
+              {/* One column per team member with sprite + short name */}
+              {filled.map((p, i) => (
+                <th key={i} className={styles.pkmnHead}>
+                  {p.sprites?.front_default
+                    ? <img src={p.sprites.front_default} alt={p.name} className={styles.sprite} />
+                    : <div className={styles.spritePh} />
+                  }
+                  {/* Show only the base species name (before the first dash) to save space */}
+                  <span className={styles.pkmnName}>{p.name.split('-')[0]}</span>
+                </th>
+              ))}
+              <th className={styles.tallyHead}>W / R</th>
+            </tr>
+          </thead>
+          <tbody>
+            {TYPES.map(atkType => {
+              // Collect each team member's multiplier for this attacking type
+              const mults = profiles.map(pr => pr[atkType])
+              const weakCount   = mults.filter(m => m >= 2).length         // 2× or 4×
+              const resistCount = mults.filter(m => m > 0 && m <= 0.5).length // ½× or ¼×
 
-          let displayVal = '1×'
-          if (count === 0) displayVal = '—'
-          else if (avg === 0) displayVal = '0×'
-          else if (avg <= 0.25) displayVal = '¼×'
-          else if (avg <= 0.5) displayVal = '½×'
-          else if (avg >= 4) displayVal = '4×'
-          else if (avg >= 2) displayVal = '2×'
-          else displayVal = '1×'
-
-          return (
-            <div key={type} className={`${styles.cell} ${cls}`} title={`${type}: ${displayVal}`}>
-              <div
-                className={styles.typeTag}
-                style={{ background: TYPE_COLORS[type] }}
-              >
-                {TYPE_ABBR[type] || type.slice(0, 3).toUpperCase()}
-              </div>
-              <div className={styles.val}>{displayVal}</div>
-            </div>
-          )
-        })}
+              return (
+                <tr key={atkType} className={styles.row}>
+                  {/* Type label with colored badge */}
+                  <td className={styles.typeCell}>
+                    <span
+                      className={styles.typeBadge}
+                      style={{ background: TYPE_COLORS[atkType] }}
+                    >
+                      {atkType}
+                    </span>
+                  </td>
+                  {/* One cell per team member, color-coded by multiplier */}
+                  {mults.map((m, i) => (
+                    <td key={i} className={`${styles.cell} ${cellMod(m)}`}>
+                      {multLabel(m)}
+                    </td>
+                  ))}
+                  {/* W/R tally: count of weaknesses and resistances across the team */}
+                  <td className={styles.tallyCell}>
+                    {weakCount > 0 &&
+                      <span className={styles.tallyWeak}>{weakCount}W</span>
+                    }
+                    {resistCount > 0 &&
+                      <span className={styles.tallyRes}>{resistCount}R</span>
+                    }
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
       </div>
 
+      {/* Legend explaining the color coding at the bottom of the chart */}
       <div className={styles.legend}>
-        <span className={`${styles.dot} ${styles.superWeak}`} />4× weak
-        <span className={`${styles.dot} ${styles.weak}`} />2× weak
-        <span className={`${styles.dot} ${styles.neutral}`} />neutral
-        <span className={`${styles.dot} ${styles.resist}`} />resistant
-        <span className={`${styles.dot} ${styles.immune}`} />immune
+        <span className={`${styles.chip} ${styles.quadWeak}`}>4×</span>quad weak
+        <span className={`${styles.chip} ${styles.doubleWeak}`}>2×</span>weak
+        <span className={`${styles.chip} ${styles.halfRes}`}>½×</span>resist
+        <span className={`${styles.chip} ${styles.quarterRes}`}>¼×</span>strong resist
+        <span className={`${styles.chip} ${styles.immune}`}>0×</span>immune
       </div>
     </div>
   )

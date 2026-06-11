@@ -1,8 +1,14 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+// Full-screen search modal for picking a Pokémon to add to the team.
+// Loads the complete list of ~1350 Pokémon (including megas and alternate forms)
+// and renders them as lazy-loaded cards using IntersectionObserver so that
+// API requests are only made for cards actually visible in the viewport.
+
+import { useState, useEffect, useRef } from 'react'
 import { fetchAllPokemonList, fetchPokemon } from '../../services/pokeapi'
 import { TYPE_COLORS } from '../../services/typeChart'
 import styles from './PokemonSearchModal.module.css'
 
+/** Colored type pill shown on each result card. */
 function TypeBadge({ type }) {
   return (
     <span className={styles.type} style={{ background: TYPE_COLORS[type] || '#aaa' }}>
@@ -11,12 +17,18 @@ function TypeBadge({ type }) {
   )
 }
 
-// Fetches only when the card scrolls into the viewport
+/**
+ * A single search result card.
+ * Uses IntersectionObserver to defer the fetchPokemon() call until the card scrolls
+ * within 120px of the viewport — avoids firing 1350 requests all at once.
+ * Shows a skeleton placeholder until the API data arrives.
+ */
 function ResultCard({ name, onClick }) {
-  const [pokemon, setPokemon] = useState(null)
-  const [visible, setVisible] = useState(false)
+  const [pokemon, setPokemon]   = useState(null)
+  const [visible, setVisible]   = useState(false)
   const ref = useRef(null)
 
+  // Start observing once the card mounts; disconnect after first intersection
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -28,6 +40,7 @@ function ResultCard({ name, onClick }) {
     return () => observer.disconnect()
   }, [])
 
+  // Fetch Pokémon data once the card is visible
   useEffect(() => {
     if (!visible) return
     let cancelled = false
@@ -37,6 +50,7 @@ function ResultCard({ name, onClick }) {
     return () => { cancelled = true }
   }, [visible, name])
 
+  // Before data arrives, show a skeleton with the name already visible
   if (!pokemon) {
     return (
       <div ref={ref} className={styles.card}>
@@ -49,9 +63,16 @@ function ResultCard({ name, onClick }) {
     )
   }
 
+  // Clicking a card passes the full Pokémon data object up to the parent
   return (
-    <div ref={ref} className={styles.card} onClick={() => onClick(pokemon)} role="button" tabIndex={0}
-      onKeyDown={e => e.key === 'Enter' && onClick(pokemon)}>
+    <div
+      ref={ref}
+      className={styles.card}
+      onClick={() => onClick(pokemon)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={e => e.key === 'Enter' && onClick(pokemon)}
+    >
       <img
         src={pokemon.sprites?.front_default}
         alt={name}
@@ -68,11 +89,12 @@ function ResultCard({ name, onClick }) {
 }
 
 export default function PokemonSearchModal({ onSelect, onClose }) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery]           = useState('')
   const [allPokemon, setAllPokemon] = useState([])
   const [listLoading, setListLoading] = useState(true)
   const inputRef = useRef(null)
 
+  // Load the full grouped Pokémon list on mount; auto-focus the search input
   useEffect(() => {
     fetchAllPokemonList()
       .then(list => { setAllPokemon(list); setListLoading(false) })
@@ -80,7 +102,8 @@ export default function PokemonSearchModal({ onSelect, onClose }) {
     inputRef.current?.focus()
   }, [])
 
-  const trimmed = query.trim().toLowerCase()
+  // Filter by name substring (case-insensitive); show everything when query is empty
+  const trimmed  = query.trim().toLowerCase()
   const filtered = trimmed.length < 1
     ? allPokemon
     : allPokemon.filter(p => p.name.includes(trimmed))
@@ -93,6 +116,7 @@ export default function PokemonSearchModal({ onSelect, onClose }) {
           <button className={styles.close} onClick={onClose} aria-label="Close">×</button>
         </div>
 
+        {/* Search bar with live result count */}
         <div className={styles.searchWrap}>
           <input
             ref={inputRef}
@@ -106,6 +130,7 @@ export default function PokemonSearchModal({ onSelect, onClose }) {
           )}
         </div>
 
+        {/* Scrollable result grid */}
         <div className={styles.results}>
           {listLoading ? (
             <div className={styles.loading}>Loading Pokémon list…</div>
