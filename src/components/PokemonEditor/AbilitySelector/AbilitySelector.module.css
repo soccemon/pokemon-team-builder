@@ -1,0 +1,41 @@
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.btn {
+  padding: 0.4rem 0.85rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), color var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.btn:hover {
+  border-color: var(--red);
+}
+
+.selected {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+}
+
+.hidden {
+  border-style: dashed;
+}
+
+.ha {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  opacity: 0.85;
+}

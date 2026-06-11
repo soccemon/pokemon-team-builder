@@ -1,0 +1,170 @@
+.emptySlot {
+  background: var(--surface);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+  gap: 0.25rem;
+}
+
+.emptySlot:hover {
+  border-color: var(--red);
+  background: rgba(204, 0, 0, 0.04);
+}
+
+.addIcon {
+  font-size: 2rem;
+  color: var(--text-muted);
+  line-height: 1;
+  transition: color var(--transition);
+}
+
+.emptySlot:hover .addIcon { color: var(--red); }
+
+.addLabel {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.slot {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow var(--transition), border-color var(--transition);
+}
+
+.slot:hover {
+  box-shadow: var(--shadow-lg);
+  border-color: var(--red);
+}
+
+.info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  cursor: pointer;
+  flex: 1;
+}
+
+.spriteWrap {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sprite {
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.spritePlaceholder {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--surface2);
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.name {
+  font-weight: 700;
+  font-size: 1rem;
+  text-transform: capitalize;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.types {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.typeBadge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #fff;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+.moves {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.move {
+  font-size: 0.7rem;
+  background: var(--surface2);
+  color: var(--text-muted);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+.meta {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.metaItem {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.slotActions {
+  display: flex;
+  border-top: 1px solid var(--border);
+}
+
+.editBtn {
+  flex: 1;
+  padding: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--red);
+  background: transparent;
+  transition: background var(--transition);
+}
+
+.editBtn:hover { background: rgba(204,0,0,0.06); }
+
+.removeBtn {
+  padding: 0.45rem 0.75rem;
+  font-size: 1.1rem;
+  color: var(--text-muted);
+  border-left: 1px solid var(--border);
+  transition: color var(--transition), background var(--transition);
+}
+
+.removeBtn:hover { color: var(--red); background: rgba(204,0,0,0.06); }

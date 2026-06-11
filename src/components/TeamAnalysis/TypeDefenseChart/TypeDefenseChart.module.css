@@ -1,0 +1,71 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.25rem;
+  overflow: hidden;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.1rem;
+  min-width: 0;
+}
+
+.typeTag {
+  font-size: 0.52rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #fff;
+  padding: 0.1rem 0.2rem;
+  border-radius: 3px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  letter-spacing: 0.2px;
+  text-align: center;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.val {
+  font-size: 0.65rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.immune { background: #2A2A3A; color: #aaa; }
+.resist { background: rgba(34, 165, 90, 0.18); color: #0A7A40; }
+.neutral { background: var(--surface2); color: var(--text-muted); }
+.weak { background: rgba(255, 165, 0, 0.2); color: #B06000; }
+.superWeak { background: rgba(204, 0, 0, 0.18); color: var(--red); }
+
+[data-theme="dark"] .resist { color: #44DD88; }
+[data-theme="dark"] .weak { color: #FFA040; }
+[data-theme="dark"] .immune { color: #888; }
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}

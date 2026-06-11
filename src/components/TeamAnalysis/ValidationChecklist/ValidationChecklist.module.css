@@ -1,0 +1,60 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-sm);
+}
+
+.icon {
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  width: 16px;
+}
+
+.pass {
+  color: #1A7A40;
+  background: rgba(34, 165, 90, 0.1);
+}
+
+.fail {
+  color: var(--red);
+  background: rgba(204, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .pass { color: #44DD88; background: rgba(34, 165, 90, 0.12); }
+
+.summary {
+  font-size: 0.875rem;
+  font-weight: 700;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.summaryReady {
+  background: rgba(34, 165, 90, 0.15);
+  color: #1A7A40;
+}
+
+.summaryIssues {
+  background: rgba(204, 0, 0, 0.1);
+  color: var(--red);
+}
+
+[data-theme="dark"] .summaryReady { color: #44DD88; }
