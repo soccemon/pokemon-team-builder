@@ -130,7 +130,7 @@ export default function MoveSelector({ index, value, options, onChange }) {
   const didSelectRef = useRef(false)
 
   // Keep the input text in sync when the parent resets the value (e.g. loading a saved team)
-  useEffect(() => { setQuery(value || '') }, [value])
+  useEffect(() => { setQuery(value ? value.replace(/-/g, ' ') : '') }, [value])
 
   // Close the dropdown when the user clicks outside the component
   useEffect(() => {
@@ -144,10 +144,11 @@ export default function MoveSelector({ index, value, options, onChange }) {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  // Show only moves matching the current query (capped at 80 to keep the list snappy)
+  // Normalize dashes to spaces so "close combat" matches "close-combat"
+  const normalizedQuery = query.toLowerCase().replace(/-/g, ' ')
   const filtered = query.length < 1
     ? options.slice(0, 80)
-    : options.filter(m => m.includes(query.toLowerCase())).slice(0, 80)
+    : options.filter(m => m.replace(/-/g, ' ').includes(normalizedQuery)).slice(0, 80)
 
   // Reset the highlighted index whenever the visible list changes
   useEffect(() => { setActiveIndex(-1) }, [query])
@@ -194,7 +195,7 @@ export default function MoveSelector({ index, value, options, onChange }) {
   /** Confirms a move selection, closing the dropdown and notifying the parent. */
   function select(name) {
     didSelectRef.current = true // signal to handleBlur that a selection was made
-    setQuery(name)
+    setQuery(name.replace(/-/g, ' '))
     setOpen(false)
     setActiveIndex(-1)
     setTooltip(null)
@@ -221,7 +222,7 @@ export default function MoveSelector({ index, value, options, onChange }) {
     setTimeout(() => {
       if (didSelectRef.current) { didSelectRef.current = false; return }
       // No selection — revert to the last confirmed value
-      setQuery(value || '')
+      setQuery(value ? value.replace(/-/g, ' ') : '')
       setActiveIndex(-1)
       setTooltip(null)
     }, 150)
@@ -252,7 +253,7 @@ export default function MoveSelector({ index, value, options, onChange }) {
         setOpen(false)
         setActiveIndex(-1)
         setTooltip(null)
-        setQuery(value || '')
+        setQuery(value ? value.replace(/-/g, ' ') : '')
         break
     }
   }
@@ -300,7 +301,7 @@ export default function MoveSelector({ index, value, options, onChange }) {
               onMouseEnter={e => { setActiveIndex(i); positionTooltip(m, e.currentTarget) }}
               onMouseLeave={() => { setActiveIndex(-1); setTooltip(null) }}
             >
-              {m}
+              {m.replace(/-/g, ' ')}
             </li>
           ))}
         </ul>,
