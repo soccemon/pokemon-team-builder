@@ -1,18 +1,12 @@
 // Searchable autocomplete for a Pokémon's held item.
-// The full item list (~2000 items) is fetched once on mount and filtered
-// client-side. Typing fewer than 2 characters shows no suggestions to avoid
-// an overwhelming list. Selecting an item also fetches its English flavor text
-// description, displayed below the input as context.
+// Supports both selecting from the PokéAPI list AND typing a custom item name.
+// Committing a custom name (Enter or blur) stores { name, url: null }; selecting
+// from the dropdown stores the full { name, url } object from PokéAPI.
 
 import { useState, useEffect, useRef } from 'react'
 import { fetchAllItems, fetchItem } from '../../../services/pokeapi'
 import styles from './ItemSelector.module.css'
 
-/**
- * Fetches and displays the English flavor text for the currently selected item.
- * The API returns entries across multiple games; we take the first English one.
- * Replaces form-feed (\f) characters that appear in raw PokéAPI text.
- */
 function ItemDescription({ itemName }) {
   const [desc, setDesc] = useState(null)
 
@@ -34,33 +28,21 @@ function ItemDescription({ itemName }) {
   return <p className={styles.desc}>{desc}</p>
 }
 
-/**
- * Renders a search input with a dropdown list of matching items.
- * `value` is an item object `{ name, url }` (or null) — the same shape
- * returned by fetchAllItems() and stored in the team's lean data.
- *
- * Key behaviours:
- *  - Dropdown only opens when query length ≥ 2 (avoids showing all 2000 items)
- *  - Clicking outside closes the dropdown (mousedown handler on document)
- *  - Clear button resets both the input and the stored value
- */
 export default function ItemSelector({ value, onChange }) {
   const [query, setQuery] = useState(value?.name ? value.name.replace(/-/g, ' ') : '')
-  const [items, setItems] = useState([])  // full item list from PokéAPI
+  const [items, setItems] = useState([])
   const [open, setOpen]   = useState(false)
-  const ref = useRef(null) // wraps the whole component for outside-click detection
+  const ref          = useRef(null)
+  const didSelectRef = useRef(false) // true when a dropdown option was just picked
 
-  // Load the complete item list once on mount
   useEffect(() => {
     fetchAllItems().then(setItems).catch(() => {})
   }, [])
 
-  // Keep input text in sync if the parent loads a saved team
   useEffect(() => {
     setQuery(value?.name ? value.name.replace(/-/g, ' ') : '')
   }, [value])
 
-  // Close the dropdown when the user clicks outside the component
   useEffect(() => {
     function handler(e) {
       if (!ref.current?.contains(e.target)) setOpen(false)
@@ -69,23 +51,58 @@ export default function ItemSelector({ value, onChange }) {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  // Normalize dashes to spaces so "choice scarf" matches "choice-scarf"
   const normalizedQuery = query.toLowerCase().replace(/-/g, ' ')
   const filtered = query.length < 2
     ? []
     : items.filter(i => i.name.replace(/-/g, ' ').includes(normalizedQuery)).slice(0, 40)
 
-  /** Confirms selection, closing the dropdown and notifying the parent. */
+  /**
+   * Commits whatever is in the input as the selected item.
+   * Tries to match against the known API list first (so the url is preserved);
+   * falls back to a custom { name, url: null } entry if no match found.
+   */
+  function commit(q) {
+    const trimmed = q.trim()
+    if (!trimmed) { onChange(null); return }
+    const normalized = trimmed.toLowerCase().replace(/ /g, '-')
+    const match = items.find(i => i.name === normalized)
+    onChange(match ?? { name: trimmed, url: null })
+  }
+
   function select(item) {
+    didSelectRef.current = true
     setQuery(item.name.replace(/-/g, ' '))
     setOpen(false)
     onChange(item)
   }
 
-  /** Resets the item selection completely. */
-  function clear() {
+  function clear(e) {
+    e.preventDefault()
+    didSelectRef.current = true
     setQuery('')
+    setOpen(false)
     onChange(null)
+  }
+
+  function handleBlur() {
+    setTimeout(() => {
+      if (didSelectRef.current) { didSelectRef.current = false; return }
+      commit(query)
+      setOpen(false)
+    }, 150)
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      didSelectRef.current = true
+      commit(query)
+      setOpen(false)
+    } else if (e.key === 'Escape') {
+      didSelectRef.current = true
+      setQuery(value?.name ? value.name.replace(/-/g, ' ') : '')
+      setOpen(false)
+    }
   }
 
   return (
@@ -93,21 +110,21 @@ export default function ItemSelector({ value, onChange }) {
       <div className={styles.inputWrap}>
         <input
           className={styles.input}
-          placeholder="Search held item…"
+          placeholder="Search or type held item…"
           value={query}
           onChange={e => { setQuery(e.target.value); setOpen(true) }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => { if (query.length >= 2) setOpen(true) }}
+          onBlur={handleBlur}
+          onKeyDown={handleKeyDown}
         />
         {value && (
-          <button className={styles.clear} onClick={clear} aria-label="Clear item">×</button>
+          <button className={styles.clear} onMouseDown={clear} aria-label="Clear item">×</button>
         )}
       </div>
 
-      {/* Dropdown appears only when open and there are matching results */}
       {open && filtered.length > 0 && (
         <ul className={styles.dropdown}>
           {filtered.map(i => (
-            // onMouseDown fires before onBlur, ensuring the selection registers
             <li key={i.name} className={styles.option} onMouseDown={() => select(i)}>
               {i.name.replace(/-/g, ' ')}
             </li>
@@ -115,7 +132,6 @@ export default function ItemSelector({ value, onChange }) {
         </ul>
       )}
 
-      {/* English flavor text for the selected item */}
       <ItemDescription itemName={value?.name} />
     </div>
   )
