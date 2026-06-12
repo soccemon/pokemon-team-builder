@@ -22,15 +22,14 @@ function cacheSet(key, value) {
 }
 
 /**
- * Removes per-URL API cache entries (individual Pokémon, move, and list responses).
- * These are the largest cache entries and are safe to evict — they'll re-fetch from
- * the network on next use. Called by App when a saved-teams write fails due to quota.
+ * Removes ALL API cache entries (everything prefixed with CACHE_PREFIX).
+ * Safe to evict — data re-fetches from the network on next use.
+ * Called by App when a saved-teams write fails due to QuotaExceededError.
  */
 export function evictApiCache() {
-  const urlPrefix = `${CACHE_PREFIX}https://`
   try {
     Object.keys(localStorage)
-      .filter(k => k.startsWith(urlPrefix))
+      .filter(k => k.startsWith(CACHE_PREFIX))
       .forEach(k => localStorage.removeItem(k))
   } catch {}
 }
