@@ -11,7 +11,15 @@ import styles from './NatureSelector.module.css'
 // Maps PokéAPI stat names to the short labels shown in the annotation
 const STAT_LABELS = {
   attack: 'Atk', defense: 'Def',
-  'special-attack': 'SpAtk', 'special-defense': 'SpDef', speed: 'Spd'
+  'special-attack': 'SpA', 'special-defense': 'SpD', speed: 'Spe'
+}
+
+function formatNatureOption(n) {
+  const up   = n.increased_stat?.name
+  const down = n.decreased_stat?.name
+  const name = n.name.charAt(0).toUpperCase() + n.name.slice(1)
+  if (!up || !down || up === down) return name
+  return `${name} (${STAT_LABELS[up] || up}+, ${STAT_LABELS[down] || down}-)`
 }
 
 /**
@@ -54,7 +62,7 @@ export default function NatureSelector({ value, onChange }) {
       >
         <option value="">Select nature…</option>
         {(natures || []).map(n => (
-          <option key={n.name} value={n.name}>{n.name}</option>
+          <option key={n.name} value={n.name}>{formatNatureOption(n)}</option>
         ))}
       </select>
       {/* Show stat annotation below the dropdown once a nature is chosen */}
