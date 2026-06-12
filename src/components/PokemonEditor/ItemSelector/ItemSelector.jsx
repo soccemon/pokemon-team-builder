@@ -45,7 +45,7 @@ function ItemDescription({ itemName }) {
  *  - Clear button resets both the input and the stored value
  */
 export default function ItemSelector({ value, onChange }) {
-  const [query, setQuery] = useState(value?.name || '')
+  const [query, setQuery] = useState(value?.name ? value.name.replace(/-/g, ' ') : '')
   const [items, setItems] = useState([])  // full item list from PokéAPI
   const [open, setOpen]   = useState(false)
   const ref = useRef(null) // wraps the whole component for outside-click detection
@@ -57,7 +57,7 @@ export default function ItemSelector({ value, onChange }) {
 
   // Keep input text in sync if the parent loads a saved team
   useEffect(() => {
-    setQuery(value?.name || '')
+    setQuery(value?.name ? value.name.replace(/-/g, ' ') : '')
   }, [value])
 
   // Close the dropdown when the user clicks outside the component
@@ -69,14 +69,15 @@ export default function ItemSelector({ value, onChange }) {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  // Only filter when query is at least 2 chars; cap at 40 results for performance
+  // Normalize dashes to spaces so "choice scarf" matches "choice-scarf"
+  const normalizedQuery = query.toLowerCase().replace(/-/g, ' ')
   const filtered = query.length < 2
     ? []
-    : items.filter(i => i.name.includes(query.toLowerCase())).slice(0, 40)
+    : items.filter(i => i.name.replace(/-/g, ' ').includes(normalizedQuery)).slice(0, 40)
 
   /** Confirms selection, closing the dropdown and notifying the parent. */
   function select(item) {
-    setQuery(item.name)
+    setQuery(item.name.replace(/-/g, ' '))
     setOpen(false)
     onChange(item)
   }
@@ -108,7 +109,7 @@ export default function ItemSelector({ value, onChange }) {
           {filtered.map(i => (
             // onMouseDown fires before onBlur, ensuring the selection registers
             <li key={i.name} className={styles.option} onMouseDown={() => select(i)}>
-              {i.name}
+              {i.name.replace(/-/g, ' ')}
             </li>
           ))}
         </ul>
