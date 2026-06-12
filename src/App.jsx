@@ -26,15 +26,8 @@ function loadTeam() {
 function loadSavedTeams() {
   try {
     const raw = localStorage.getItem(SAVED_TEAMS_KEY)
-    console.log('[TeamDex] loadSavedTeams raw value:', raw)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    console.log('[TeamDex] loadSavedTeams parsed:', parsed.length, 'teams')
-    return parsed
-  } catch (err) {
-    console.error('[TeamDex] loadSavedTeams error:', err)
-    return []
-  }
+    return raw ? JSON.parse(raw) : []
+  } catch { return [] }
 }
 
 export default function App() {
@@ -79,6 +72,9 @@ export default function App() {
     })
   }
 
+  /** Resets all six slots to empty. */
+  function clearTeam() { setTeam(EMPTY_TEAM) }
+
   /** Clears one slot, removing its Pokémon from the team. */
   function removeSlot(index) {
     setTeam(prev => {
@@ -96,17 +92,9 @@ export default function App() {
   function persistSavedTeams(next) {
     try {
       localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(next))
-      const verify = localStorage.getItem(SAVED_TEAMS_KEY)
-      console.log('[TeamDex] save succeeded, verify read back:', verify ? 'OK' : 'MISSING')
-    } catch (err) {
-      console.error('[TeamDex] save failed (first attempt):', err)
+    } catch {
       evictApiCache()
-      try {
-        localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(next))
-        console.log('[TeamDex] save succeeded after cache eviction')
-      } catch (err2) {
-        console.error('[TeamDex] save failed even after eviction:', err2)
-      }
+      try { localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(next)) } catch {}
     }
   }
 
@@ -150,7 +138,7 @@ export default function App() {
 
       <main className={styles.main}>
         {/* Top section: the six-slot team builder grid */}
-        <TeamGrid team={team} onUpdate={updateSlot} onRemove={removeSlot} />
+        <TeamGrid team={team} onUpdate={updateSlot} onRemove={removeSlot} onClear={clearTeam} />
 
         {/* Bottom section: type coverage chart + validation checklist */}
         <TeamAnalysis team={team} />

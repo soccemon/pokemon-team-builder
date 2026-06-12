@@ -8,7 +8,7 @@ import PokemonSearchModal from '../PokemonSearchModal/PokemonSearchModal'
 import PokemonEditor from '../PokemonEditor/PokemonEditor'
 import styles from './TeamGrid.module.css'
 
-export default function TeamGrid({ team, onUpdate, onRemove }) {
+export default function TeamGrid({ team, onUpdate, onRemove, onClear }) {
   // Which slot index is currently being searched (null = search closed)
   const [searchSlot, setSearchSlot] = useState(null)
 
@@ -64,7 +64,12 @@ export default function TeamGrid({ team, onUpdate, onRemove }) {
 
   return (
     <section className={styles.section}>
-      <h2 className={styles.heading}>Your Team</h2>
+      <div className={styles.headingRow}>
+        <h2 className={styles.heading}>Your Team</h2>
+        {team.some(p => p !== null) && (
+          <button className={styles.clearAll} onClick={onClear}>Clear All</button>
+        )}
+      </div>
 
       {/* Six slot cards — empty slots show a "+" button, filled slots show the Pokémon */}
       <div className={styles.grid}>

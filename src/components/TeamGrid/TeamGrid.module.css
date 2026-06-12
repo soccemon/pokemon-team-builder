@@ -3,11 +3,34 @@
   min-width: 0;
 }
 
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
 .heading {
   font-size: 1.25rem;
   font-weight: 700;
-  margin-bottom: 1rem;
   color: var(--text);
+}
+
+.clearAll {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.3rem 0.75rem;
+  border: 1.5px solid var(--red);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--red);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+.clearAll:hover {
+  background: var(--red);
+  color: #fff;
 }
 
 .grid {
