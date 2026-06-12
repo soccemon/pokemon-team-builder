@@ -26,8 +26,15 @@ function loadTeam() {
 function loadSavedTeams() {
   try {
     const raw = localStorage.getItem(SAVED_TEAMS_KEY)
-    return raw ? JSON.parse(raw) : []
-  } catch { return [] }
+    console.log('[TeamDex] loadSavedTeams raw value:', raw)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    console.log('[TeamDex] loadSavedTeams parsed:', parsed.length, 'teams')
+    return parsed
+  } catch (err) {
+    console.error('[TeamDex] loadSavedTeams error:', err)
+    return []
+  }
 }
 
 export default function App() {
@@ -89,9 +96,17 @@ export default function App() {
   function persistSavedTeams(next) {
     try {
       localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(next))
-    } catch {
+      const verify = localStorage.getItem(SAVED_TEAMS_KEY)
+      console.log('[TeamDex] save succeeded, verify read back:', verify ? 'OK' : 'MISSING')
+    } catch (err) {
+      console.error('[TeamDex] save failed (first attempt):', err)
       evictApiCache()
-      try { localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(next)) } catch {}
+      try {
+        localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(next))
+        console.log('[TeamDex] save succeeded after cache eviction')
+      } catch (err2) {
+        console.error('[TeamDex] save failed even after eviction:', err2)
+      }
     }
   }
 
