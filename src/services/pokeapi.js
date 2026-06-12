@@ -22,6 +22,20 @@ function cacheSet(key, value) {
 }
 
 /**
+ * Removes per-URL API cache entries (individual Pokémon, move, and list responses).
+ * These are the largest cache entries and are safe to evict — they'll re-fetch from
+ * the network on next use. Called by App when a saved-teams write fails due to quota.
+ */
+export function evictApiCache() {
+  const urlPrefix = `${CACHE_PREFIX}https://`
+  try {
+    Object.keys(localStorage)
+      .filter(k => k.startsWith(urlPrefix))
+      .forEach(k => localStorage.removeItem(k))
+  } catch {}
+}
+
+/**
  * Fetches a URL, returning the cached response if one exists.
  * On a cache miss, fetches from the network, stores the result, then returns it.
  * Throws if the HTTP response is not OK.

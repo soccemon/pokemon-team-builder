@@ -3,6 +3,7 @@
 // Child components receive slices of state and callbacks — they never touch localStorage directly.
 
 import { useState, useEffect } from 'react'
+import { evictApiCache } from './services/pokeapi'
 import Navbar from './components/Navbar/Navbar'
 import TeamGrid from './components/TeamGrid/TeamGrid'
 import TeamAnalysis from './components/TeamAnalysis/TeamAnalysis'
@@ -81,15 +82,28 @@ export default function App() {
   }
 
   /**
+   * Writes saved teams to localStorage. If the first attempt fails (quota exceeded),
+   * evicts the large per-URL API cache entries to free space and retries once.
+   * API cache entries are expendable — they re-fetch from the network as needed.
+   */
+  function persistSavedTeams(next) {
+    try {
+      localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(next))
+    } catch {
+      evictApiCache()
+      try { localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(next)) } catch {}
+    }
+  }
+
+  /**
    * Saves the current team under a given name.
    * Each entry gets a unique numeric ID (Date.now()) so teams can be deleted by ID later.
-   * localStorage write is inside try/catch for the same quota-exceeded reason as above.
    */
   function saveTeam(name) {
     const entry = { id: Date.now(), name, team: [...team] }
     setSavedTeams(prev => {
       const next = [...prev, entry]
-      try { localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(next)) } catch {}
+      persistSavedTeams(next)
       return next
     })
   }
@@ -98,7 +112,7 @@ export default function App() {
   function deleteSavedTeam(id) {
     setSavedTeams(prev => {
       const next = prev.filter(t => t.id !== id)
-      try { localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(next)) } catch {}
+      persistSavedTeams(next)
       return next
     })
   }
