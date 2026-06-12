@@ -61,6 +61,12 @@
 
 .option:hover { background: var(--surface2); }
 
+.hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  padding: 0 0.25rem;
+}
+
 .desc {
   font-size: 0.78rem;
   color: var(--text-muted);

@@ -29,9 +29,10 @@ function ItemDescription({ itemName }) {
 }
 
 export default function ItemSelector({ value, onChange }) {
-  const [query, setQuery] = useState(value?.name ? value.name.replace(/-/g, ' ') : '')
-  const [items, setItems] = useState([])
-  const [open, setOpen]   = useState(false)
+  const [query, setQuery]   = useState(value?.name ? value.name.replace(/-/g, ' ') : '')
+  const [items, setItems]   = useState([])
+  const [open, setOpen]     = useState(false)
+  const [focused, setFocused] = useState(false)
   const ref          = useRef(null)
   const didSelectRef = useRef(false) // true when a dropdown option was just picked
 
@@ -113,8 +114,8 @@ export default function ItemSelector({ value, onChange }) {
           placeholder="Search or type held item…"
           value={query}
           onChange={e => { setQuery(e.target.value); setOpen(true) }}
-          onFocus={() => { if (query.length >= 2) setOpen(true) }}
-          onBlur={handleBlur}
+          onFocus={() => { setFocused(true); if (query.length >= 2) setOpen(true) }}
+          onBlur={e => { setFocused(false); handleBlur(e) }}
           onKeyDown={handleKeyDown}
         />
         {value && (
@@ -130,6 +131,10 @@ export default function ItemSelector({ value, onChange }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {focused && query.trim() && filtered.length === 0 && (
+        <p className={styles.hint}>Press Enter to save "{query.trim()}" as a custom item</p>
       )}
 
       <ItemDescription itemName={value?.name} />
