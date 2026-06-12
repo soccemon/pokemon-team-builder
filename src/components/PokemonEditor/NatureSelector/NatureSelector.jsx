@@ -1,14 +1,14 @@
 // Dropdown selector for a Pokémon's nature.
 // Natures affect stats by ±10%: one stat is boosted, another is lowered.
 // Five natures are "neutral" (same stat up and down) and have no effect.
-// The component fetches the full nature list from PokéAPI once and shows a
-// small "+Atk / −Def" annotation for whichever nature is currently selected.
+// Uses a custom dropdown so the trigger shows only the name while the list
+// shows the full stat annotation (e.g. "Modest (SpA+, Atk-)").
 
+import { useState, useEffect, useRef } from 'react'
 import { useAsync } from '../../../hooks/usePokemon'
 import { fetchNatures } from '../../../services/pokeapi'
 import styles from './NatureSelector.module.css'
 
-// Maps PokéAPI stat names to the short labels shown in the annotation
 const STAT_LABELS = {
   attack: 'Atk', defense: 'Def',
   'special-attack': 'SpA', 'special-defense': 'SpD', speed: 'Spe'
@@ -22,15 +22,10 @@ function formatNatureOption(n) {
   return `${name} (${STAT_LABELS[up] || up}+, ${STAT_LABELS[down] || down}-)`
 }
 
-/**
- * Renders the boost/penalty annotation for the selected nature.
- * Returns null for neutral natures (increased_stat === decreased_stat).
- */
 function NatureStat({ nature }) {
   if (!nature) return null
   const up   = nature.increased_stat?.name
   const down = nature.decreased_stat?.name
-  // Neutral natures have matching up/down stats — no visible effect
   if (!up && !down) return <span className={styles.neutral}>neutral</span>
   return (
     <span className={styles.statLine}>
@@ -40,32 +35,56 @@ function NatureStat({ nature }) {
   )
 }
 
-/**
- * Renders a <select> populated with all 25 natures from PokéAPI.
- * Shows a loading-disabled state while the nature list is being fetched.
- * Selecting "" (the placeholder) calls onChange(null) to deselect.
- */
 export default function NatureSelector({ value, onChange }) {
-  // useAsync fetches once and caches; fetchNatures result never changes
   const { data: natures, loading } = useAsync(fetchNatures, [])
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
 
-  // Find the full nature object so we can display its stat annotation
   const selected = natures?.find(n => n.name === value)
+  const displayName = value ? value.charAt(0).toUpperCase() + value.slice(1) : ''
+
+  useEffect(() => {
+    function handler(e) {
+      if (!ref.current?.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
 
   return (
-    <div className={styles.wrap}>
-      <select
-        className={styles.select}
-        value={value || ''}
-        onChange={e => onChange(e.target.value || null)}
-        disabled={loading}
-      >
-        <option value="">Select nature…</option>
-        {(natures || []).map(n => (
-          <option key={n.name} value={n.name}>{formatNatureOption(n)}</option>
-        ))}
-      </select>
-      {/* Show stat annotation below the dropdown once a nature is chosen */}
+    <div className={styles.wrap} ref={ref}>
+      <div className={styles.selectWrap}>
+        <button
+          type="button"
+          className={`${styles.trigger} ${open ? styles.triggerOpen : ''}`}
+          onClick={() => !loading && setOpen(o => !o)}
+          disabled={loading}
+        >
+          <span>{loading ? 'Loading…' : (displayName || 'Select nature…')}</span>
+          <span className={styles.arrow}>▾</span>
+        </button>
+
+        {open && (
+          <ul className={styles.dropdown}>
+            <li
+              className={styles.option}
+              onMouseDown={() => { onChange(null); setOpen(false) }}
+            >
+              —
+            </li>
+            {(natures || []).map(n => (
+              <li
+                key={n.name}
+                className={`${styles.option} ${n.name === value ? styles.active : ''}`}
+                onMouseDown={() => { onChange(n.name); setOpen(false) }}
+              >
+                {formatNatureOption(n)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       <NatureStat nature={selected} />
     </div>
   )
