@@ -186,7 +186,7 @@ export default function PokemonEditor({ slotIndex, initialData, onConfirm, onClo
           {/* Stat point allocator */}
           <section className={styles.section}>
             <h3 className={styles.sectionTitle}>Stat Points</h3>
-            <EVSpread evs={evs} onChange={setEvs} />
+            <EVSpread evs={evs} stats={stats} nature={nature} onChange={setEvs} />
           </section>
         </div>
 

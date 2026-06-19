@@ -2,7 +2,7 @@
 // The full result is consumed by ValidationChecklist for display and
 // could be used to gate exporting if needed in the future.
 
-import { MAX_TEAM_SIZE, MAX_SP_TOTAL } from '../config'
+import { MAX_TEAM_SIZE, MAX_SP_TOTAL, MAX_SP_PER_STAT } from '../config'
 
 /**
  * Runs all validation checks against the current team and returns:
@@ -48,15 +48,16 @@ export function validateTeam(team) {
     pass: allMovesDedupe,
   })
 
-  // Rule 5: Every Pokémon's stat points must not exceed the global cap
+  // Rule 5: Every Pokémon's stat points must not exceed the global cap or the per-stat cap
   const spValid = filled.every(p => {
-    const evs   = p.evs || {}
-    const total = Object.values(evs).reduce((a, b) => a + (b || 0), 0)
-    return total <= MAX_SP_TOTAL
+    const evs    = p.evs || {}
+    const total  = Object.values(evs).reduce((a, b) => a + (b || 0), 0)
+    const anyOver = Object.values(evs).some(v => (v || 0) > MAX_SP_PER_STAT)
+    return total <= MAX_SP_TOTAL && !anyOver
   })
   checks.push({
     id: 'sp_valid',
-    label: `All stat points are valid (≤${MAX_SP_TOTAL} total)`,
+    label: `All stat points valid (≤${MAX_SP_TOTAL} total, ≤${MAX_SP_PER_STAT} per stat)`,
     pass: spValid,
   })
 

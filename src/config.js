@@ -13,6 +13,8 @@ export const MAX_TEAM_SIZE = 6
 // Maximum number of moves a single Pokémon can have
 export const MAX_MOVES = 4
 
-// Maximum total stat points (EVs) a Pokémon can have across all six stats.
-// This uses the Pokémon Champions system (max 66), not the standard VGC system (max 508).
+// Maximum total stat points a Pokémon can have across all six stats (Pokémon Champions system).
 export const MAX_SP_TOTAL = 66
+
+// Maximum stat points allowed in any single stat (Pokémon Champions per-stat cap).
+export const MAX_SP_PER_STAT = 32

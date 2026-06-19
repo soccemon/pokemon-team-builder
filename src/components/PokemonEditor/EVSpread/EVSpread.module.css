@@ -12,7 +12,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 52px 1fr 64px;
+  grid-template-columns: 52px 1fr 64px 38px;
   align-items: center;
   gap: 0.6rem;
 }
@@ -79,6 +79,18 @@
 }
 
 .over { color: var(--red) !important; }
+
+.finalStat {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: right;
+  color: var(--text-muted);
+  min-width: 38px;
+  line-height: 1;
+}
+
+.finalStat.boosted { color: #22c55e; }
+.finalStat.lowered { color: #ef4444; }
 
 .totalBar {
   flex: 1;
