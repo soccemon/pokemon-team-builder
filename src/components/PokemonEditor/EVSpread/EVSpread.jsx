@@ -5,7 +5,7 @@
 // bottom turns red and shows a warning when the sum exceeds MAX_SP_TOTAL.
 
 import { useState, useEffect } from 'react'
-import { MAX_SP_TOTAL } from '../../../config'
+import { MAX_SP_TOTAL, MAX_SP_PER_STAT } from '../../../config'
 import styles from './EVSpread.module.css'
 
 // Ordered list of stat keys and their UI labels/colors
@@ -19,12 +19,59 @@ const STATS = [
   { key: 'spd',   label: 'Spd',   color: 'var(--stat-spd)' },
 ]
 
+// Maps EVSpread key → PokéAPI stat name for base stat lookup
+const STAT_API_KEY = {
+  hp:    'hp',
+  atk:   'attack',
+  def:   'defense',
+  spatk: 'special-attack',
+  spdef: 'special-defense',
+  spd:   'speed',
+}
+
+// Nature name → which EV key is boosted (×1.1) and which is lowered (×0.9).
+// Neutral natures (hardy, docile, serious, bashful, quirky) are omitted; absent = 1.0.
+const NATURE_MODS = {
+  lonely:  { up: 'atk',   down: 'def'   },
+  brave:   { up: 'atk',   down: 'spd'   },
+  adamant: { up: 'atk',   down: 'spatk' },
+  naughty: { up: 'atk',   down: 'spdef' },
+  bold:    { up: 'def',   down: 'atk'   },
+  relaxed: { up: 'def',   down: 'spd'   },
+  impish:  { up: 'def',   down: 'spatk' },
+  lax:     { up: 'def',   down: 'spdef' },
+  timid:   { up: 'spd',   down: 'atk'   },
+  hasty:   { up: 'spd',   down: 'def'   },
+  jolly:   { up: 'spd',   down: 'spatk' },
+  naive:   { up: 'spd',   down: 'spdef' },
+  modest:  { up: 'spatk', down: 'atk'   },
+  mild:    { up: 'spatk', down: 'def'   },
+  quiet:   { up: 'spatk', down: 'spd'   },
+  rash:    { up: 'spatk', down: 'spdef' },
+  calm:    { up: 'spdef', down: 'atk'   },
+  gentle:  { up: 'spdef', down: 'def'   },
+  sassy:   { up: 'spdef', down: 'spd'   },
+  careful: { up: 'spdef', down: 'spatk' },
+}
+
+// Pokémon Champions stat formula at level 50, assuming 31 IVs.
+// SP is added after level-scaling (not inside it) so 1 SP = exactly 1 final stat point
+// before the nature modifier is applied.
+function calcFinalStat(key, baseStat, sp, nature) {
+  const lvBase = Math.floor((2 * baseStat + 31) * 50 / 100)
+  if (key === 'hp') return lvBase + 60 + (sp || 0)
+
+  const mods = nature ? NATURE_MODS[nature] : null
+  const mod  = mods?.up === key ? 1.1 : mods?.down === key ? 0.9 : 1.0
+  return Math.floor((lvBase + 5 + (sp || 0)) * mod)
+}
+
 /**
  * Controlled numeric input for a single stat.
  * Maintains its own display string so the field can be empty while the user
  * is mid-edit (avoiding the awkward "0" that would otherwise re-appear).
  * Non-numeric characters are stripped on change; the value is clamped to
- * [0, MAX_SP_TOTAL] on blur so the parent always gets a valid number.
+ * [0, MAX_SP_PER_STAT] on blur so the parent always gets a valid number.
  *
  * `overTotal` — true when the team's total stat points exceed the limit;
  *   used to colour the input red as a visual warning.
@@ -40,7 +87,7 @@ function StatInput({ value, overTotal, color, onChange }) {
   function handleChange(e) {
     const raw = e.target.value.replace(/\D/g, '') // strip non-digits
     setDisplay(raw)
-    onChange(Math.min(MAX_SP_TOTAL, parseInt(raw, 10) || 0))
+    onChange(Math.min(MAX_SP_PER_STAT, parseInt(raw, 10) || 0))
   }
 
   /** Select-all on focus so the user can overwrite the value immediately. */
@@ -48,9 +95,9 @@ function StatInput({ value, overTotal, color, onChange }) {
     e.target.select()
   }
 
-  /** Normalise the display value on blur (e.g. '' → 0, '999' → MAX_SP_TOTAL). */
+  /** Normalise the display value on blur (e.g. '' → 0, '33' → MAX_SP_PER_STAT). */
   function handleBlur() {
-    const num = Math.min(MAX_SP_TOTAL, parseInt(display, 10) || 0)
+    const num = Math.min(MAX_SP_PER_STAT, parseInt(display, 10) || 0)
     setDisplay(num === 0 ? '' : String(num))
     onChange(num)
   }
@@ -75,11 +122,22 @@ function StatInput({ value, overTotal, color, onChange }) {
 /**
  * Renders all six stat rows plus a total tracker at the bottom.
  * `evs` is a plain object: `{ hp, atk, def, spatk, spdef, spd }` — all numbers.
+ * `stats` is the raw PokéAPI stats array (optional); when provided, the final
+ *   calculated stat at Lv50 is shown to the right of each input.
+ * `nature` is the selected nature name string (optional); used for ±10% modifiers.
  * `onChange` is called with the updated evs object whenever any stat changes.
  */
-export default function EVSpread({ evs, onChange }) {
+export default function EVSpread({ evs, stats, nature, onChange }) {
   const total      = Object.values(evs).reduce((a, b) => a + (b || 0), 0)
   const overTotal  = total > MAX_SP_TOTAL
+
+  // Build a quick lookup from PokéAPI stat name → base value
+  const baseStatMap = {}
+  if (stats) {
+    for (const entry of stats) baseStatMap[entry.stat.name] = entry.base_stat
+  }
+
+  const mods = nature ? NATURE_MODS[nature] : null
 
   function handleChange(key, val) {
     onChange({ ...evs, [key]: val })
@@ -89,14 +147,19 @@ export default function EVSpread({ evs, onChange }) {
     <div className={styles.wrap}>
       <div className={styles.stats}>
         {STATS.map(({ key, label, color }) => {
-          const val = evs[key] || 0
-          const pct = (val / MAX_SP_TOTAL) * 100 // bar fill percentage
+          const val      = evs[key] || 0
+          const pct      = (val / MAX_SP_PER_STAT) * 100
+          const apiKey   = STAT_API_KEY[key]
+          const baseStat = baseStatMap[apiKey]
+          const finalStat = baseStat != null ? calcFinalStat(key, baseStat, val, nature) : null
+
+          const isBoosted = key !== 'hp' && mods?.up   === key
+          const isLowered = key !== 'hp' && mods?.down === key
 
           return (
             <div key={key} className={styles.row}>
               <label className={styles.label}>{label}</label>
               <div className={styles.barWrap}>
-                {/* Bar turns red when the total is over the limit */}
                 <div
                   className={styles.bar}
                   style={{
@@ -111,6 +174,13 @@ export default function EVSpread({ evs, onChange }) {
                 color={color}
                 onChange={v => handleChange(key, v)}
               />
+              {finalStat != null && (
+                <span
+                  className={`${styles.finalStat} ${isBoosted ? styles.boosted : ''} ${isLowered ? styles.lowered : ''}`}
+                >
+                  {finalStat}
+                </span>
+              )}
             </div>
           )
         })}
